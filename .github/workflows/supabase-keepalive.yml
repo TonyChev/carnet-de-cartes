@@ -1,0 +1,26 @@
+# Empêche la mise en pause automatique du projet Supabase gratuit
+# (pause après 7 jours sans activité) : une petite requête tous les 3 jours.
+name: Garder Supabase actif
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Interroger la base
+        run: |
+          URL=$(grep -o 'https://[a-z0-9]*\.supabase\.co' config.js | head -1)
+          KEY=$(grep -o 'SUPABASE_ANON_KEY: *"[^"]*"' config.js | sed 's/.*"\(.*\)"/\1/')
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "apikey: $KEY" \
+            "$URL/rest/v1/carnet_games?select=id&limit=1")
+          echo "Réponse de Supabase : $CODE"
+          test "$CODE" = "200"
