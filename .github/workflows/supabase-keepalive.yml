@@ -14,13 +14,15 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Interroger la base
         run: |
           URL=$(grep -o 'https://[a-z0-9]*\.supabase\.co' config.js | head -1)
           KEY=$(grep -o 'SUPABASE_ANON_KEY: *"[^"]*"' config.js | sed 's/.*"\(.*\)"/\1/')
+          # Plusieurs essais : un raté réseau passager (ex. DNS) ne doit pas faire échouer la tâche.
           CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            --retry 5 --retry-delay 30 --retry-all-errors --max-time 30 \
             -H "apikey: $KEY" \
-            "$URL/rest/v1/carnet_games?select=id&limit=1")
+            "$URL/rest/v1/carnet_games?select=id&limit=1") || true
           echo "Réponse de Supabase : $CODE"
           test "$CODE" = "200"
